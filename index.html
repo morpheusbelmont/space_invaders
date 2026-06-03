@@ -1,0 +1,1027 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+
+<meta charset="UTF-8">
+
+<title>Space Invaders Retro HTML5 V3</title>
+
+
+<style>
+
+/*====================================
+ SPACE INVADERS RETRO HTML5 V3
+
+ Creado por:
+ Lic. Carlos Eduardo Sepúlveda Toro
+ Diseñador Gráfico y Desarrollador Multimedia
+ Especialista en Edumática
+====================================*/
+
+
+body{
+
+margin:0;
+
+height:100vh;
+
+display:flex;
+
+justify-content:center;
+
+align-items:center;
+
+
+background:
+
+radial-gradient(circle,#001818,#000);
+
+
+font-family:"Courier New";
+
+color:white;
+
+overflow:hidden;
+
+}
+
+
+
+.contenedor{
+
+text-align:center;
+
+padding:20px;
+
+background:black;
+
+
+border:5px solid #00ff99;
+
+
+box-shadow:
+
+0 0 30px #00ff99,
+
+inset 0 0 30px #00ff99;
+
+}
+
+
+
+h1{
+
+color:#00ff99;
+
+letter-spacing:5px;
+
+text-shadow:
+
+0 0 20px #00ff99;
+
+}
+
+
+
+canvas{
+
+background:black;
+
+border:4px solid #00ff99;
+
+box-shadow:
+
+0 0 30px #00ff99;
+
+}
+
+
+
+.info{
+
+margin:15px;
+
+color:#00ff99;
+
+font-size:20px;
+
+}
+
+
+
+.creditos{
+
+font-size:14px;
+
+line-height:22px;
+
+}
+
+
+
+.nombre{
+
+color:#00ff99;
+
+}
+
+
+
+/* CRT */
+
+.crt{
+
+position:fixed;
+
+width:100%;
+
+height:100%;
+
+pointer-events:none;
+
+
+background:
+
+repeating-linear-gradient(
+
+transparent,
+
+transparent 5px,
+
+rgba(0,255,100,.08) 6px
+
+);
+
+}
+
+
+</style>
+
+</head>
+
+
+<body>
+
+
+<div class="crt"></div>
+
+
+<section class="contenedor">
+
+
+<h1>
+
+SPACE INVADERS
+
+</h1>
+
+
+<canvas 
+
+id="juego"
+
+width="800"
+
+height="600">
+
+</canvas>
+
+
+<div class="info">
+
+
+PUNTOS:
+
+<span id="score">0</span>
+
+
+<br>
+
+
+NIVEL:
+
+<span id="nivel">1</span>
+
+
+</div>
+
+
+
+
+<div class="creditos">
+
+
+HOW TO DO HTML5 PROJECT
+
+<br><br>
+
+
+Creado por:<br>
+
+
+<span class="nombre">
+
+Lic. Carlos Eduardo Sepúlveda Toro
+
+</span>
+
+
+<br>
+
+
+Diseñador Gráfico y Desarrollador Multimedia
+
+<br>
+
+Especialista en Edumática
+
+
+</div>
+
+
+
+</section>
+
+
+
+
+
+<script>
+
+
+/*==================================
+       MOTOR DEL VIDEOJUEGO
+==================================*/
+
+
+const canvas =
+
+document.getElementById("juego");
+
+
+
+const ctx =
+
+canvas.getContext("2d");
+
+
+
+
+// VARIABLES
+
+
+let score = 0;
+
+let nivel = 1;
+
+
+let puntosEnemigo = 100;
+
+
+let gameOver=false;
+
+
+
+let colores=[
+
+"#ff00ff",
+
+"#00ffff",
+
+"#ffff00",
+
+"#ff5500",
+
+"#00ff99"
+
+];
+
+
+
+let colorActual=
+
+colores[0];
+
+
+
+
+// ===================
+// NAVE
+// ===================
+
+
+let nave={
+
+x:375,
+
+y:540,
+
+w:50,
+
+h:25,
+
+vel:8
+
+};
+
+
+
+
+
+// ===================
+// CONTROLES
+// ===================
+
+
+
+let teclas={};
+
+
+
+document.addEventListener(
+
+"keydown",
+
+e=>{
+
+
+teclas[e.key]=true;
+
+
+
+if(
+
+e.code==="Space"
+
+&&
+
+!gameOver
+
+)
+
+disparar();
+
+
+
+});
+
+
+
+
+document.addEventListener(
+
+"keyup",
+
+e=>{
+
+teclas[e.key]=false;
+
+});
+
+
+
+
+
+
+
+// ===================
+// DISPAROS
+// ===================
+
+
+let disparos=[];
+
+
+
+function disparar(){
+
+
+
+disparos.push({
+
+
+x:nave.x+25,
+
+y:nave.y,
+
+vel:9
+
+
+});
+
+
+}
+
+
+
+
+
+
+
+// ===================
+// ENEMIGOS
+// ===================
+
+
+
+let enemigos=[];
+
+
+
+function crearEnemigos(){
+
+
+
+enemigos=[];
+
+
+
+for(
+
+let f=0;
+
+f<5;
+
+f++
+
+){
+
+
+
+for(
+
+let c=0;
+
+c<10;
+
+c++
+
+){
+
+
+
+enemigos.push({
+
+
+x:80+c*60,
+
+y:60+f*45,
+
+w:35,
+
+h:25,
+
+activo:true
+
+
+});
+
+
+
+}
+
+
+}
+
+
+
+}
+
+
+
+crearEnemigos();
+
+
+
+// velocidad inicial baja
+
+
+let direccion=0.5;
+
+
+
+
+
+
+
+// ===================
+// ACTUALIZAR
+// ===================
+
+
+
+function actualizar(){
+
+
+
+if(gameOver)
+
+return;
+
+
+
+
+// mover jugador
+
+
+
+if(
+
+teclas["ArrowLeft"]
+
+&&
+
+nave.x>0
+
+)
+
+nave.x-=nave.vel;
+
+
+
+
+if(
+
+teclas["ArrowRight"]
+
+&&
+
+nave.x<750
+
+)
+
+nave.x+=nave.vel;
+
+
+
+
+
+// disparos
+
+
+disparos.forEach(
+
+d=>d.y-=d.vel
+
+);
+
+
+
+
+
+
+let borde=false;
+
+
+
+enemigos.forEach(e=>{
+
+
+
+if(e.activo){
+
+
+
+e.x += direccion;
+
+
+
+
+if(
+
+e.x<10 ||
+
+e.x>755
+
+)
+
+borde=true;
+
+
+
+}
+
+
+
+});
+
+
+
+
+
+if(borde){
+
+
+
+direccion *= -1;
+
+
+
+enemigos.forEach(
+
+e=> e.y+=10
+
+);
+
+
+}
+
+
+
+
+
+
+
+// impactos
+
+
+
+disparos.forEach(d=>{
+
+
+
+enemigos.forEach(e=>{
+
+
+
+if(
+
+e.activo &&
+
+d.x>e.x &&
+
+d.x<e.x+e.w &&
+
+d.y>e.y &&
+
+d.y<e.y+e.h
+
+){
+
+
+
+e.activo=false;
+
+
+
+d.y=-50;
+
+
+
+score += puntosEnemigo;
+
+
+
+document.getElementById("score").innerHTML=
+
+score;
+
+
+
+}
+
+
+
+});
+
+
+
+});
+
+
+
+
+
+
+
+// GAME OVER
+
+
+enemigos.forEach(e=>{
+
+
+
+if(
+
+e.activo &&
+
+e.y+e.h>=nave.y
+
+){
+
+
+
+gameOver=true;
+
+
+
+}
+
+
+
+});
+
+
+
+
+
+
+revisarNivel();
+
+
+
+}
+
+
+
+
+
+
+
+
+// ===================
+// CAMBIO DE NIVEL
+// ===================
+
+
+
+function revisarNivel(){
+
+
+
+let quedan =
+
+enemigos.some(
+
+e=>e.activo
+
+);
+
+
+
+if(!quedan){
+
+
+
+nivel++;
+
+
+
+puntosEnemigo +=100;
+
+
+
+
+direccion +=
+
+direccion>0 ? 0.3 : -0.3;
+
+
+
+
+colorActual=
+
+colores[
+
+nivel %
+
+colores.length
+
+];
+
+
+
+
+crearEnemigos();
+
+
+
+
+document.getElementById("nivel").innerHTML=
+
+nivel;
+
+
+
+}
+
+
+
+}
+
+
+
+
+
+
+
+
+// ===================
+// DIBUJAR
+// ===================
+
+
+function dibujar(){
+
+
+
+ctx.fillStyle="black";
+
+ctx.fillRect(
+
+0,
+
+0,
+
+800,
+
+600
+
+);
+
+
+
+
+
+// nave
+
+
+ctx.fillStyle="#00ff99";
+
+
+
+ctx.fillRect(
+
+nave.x,
+
+nave.y,
+
+nave.w,
+
+nave.h
+
+);
+
+
+
+
+// disparos
+
+
+ctx.fillStyle="white";
+
+
+
+disparos.forEach(d=>{
+
+
+ctx.fillRect(
+
+d.x,
+
+d.y,
+
+5,
+
+15
+
+);
+
+
+});
+
+
+
+
+
+// enemigos
+
+
+ctx.fillStyle=colorActual;
+
+
+
+enemigos.forEach(e=>{
+
+
+
+if(e.activo){
+
+
+ctx.fillRect(
+
+e.x,
+
+e.y,
+
+e.w,
+
+e.h
+
+);
+
+
+}
+
+
+});
+
+
+
+
+
+
+
+// GAME OVER
+
+
+if(gameOver){
+
+
+
+ctx.fillStyle="#00ff99";
+
+ctx.font="65px Courier New";
+
+ctx.textAlign="center";
+
+
+
+ctx.fillText(
+
+"GAME OVER",
+
+400,
+
+280
+
+);
+
+
+
+ctx.font="25px Courier New";
+
+
+
+ctx.fillText(
+
+"PUNTOS "+score,
+
+400,
+
+330
+
+);
+
+
+
+}
+
+
+
+}
+
+
+
+
+
+
+
+
+// ===================
+// LOOP
+// ===================
+
+
+function juego(){
+
+
+actualizar();
+
+
+dibujar();
+
+
+
+requestAnimationFrame(
+
+juego
+
+);
+
+
+}
+
+
+
+juego();
+
+
+
+</script>
+
+
+</body>
+
+</html>
